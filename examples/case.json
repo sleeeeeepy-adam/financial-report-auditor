@@ -1,0 +1,60 @@
+{
+  "as_of": "2026-01-15",
+  "market_timezone": "America/New_York",
+  "currency": "USD",
+  "quotes": [
+    {
+      "origin": "Synthetic feed A",
+      "source": "Fixture A, closing row",
+      "close": "40.00"
+    },
+    {
+      "origin": "Synthetic feed B",
+      "source": "Fixture B, closing row",
+      "close": "40.02"
+    }
+  ],
+  "limits": {
+    "quote_relative": "0.001",
+    "cap_millions": "0.1",
+    "target_absolute": "0.01",
+    "weight_sum": "0.0001"
+  },
+  "shares_millions": "25",
+  "market_cap_millions": "1000",
+  "scenarios": [
+    {
+      "name": "tail",
+      "eps": "2",
+      "pe": "8",
+      "target": "16",
+      "weight": "0.05",
+      "driver": "Loss of a key customer"
+    },
+    {
+      "name": "bear",
+      "eps": "3",
+      "pe": "10",
+      "target": "30",
+      "weight": "0.20",
+      "driver": "Lower margins"
+    },
+    {
+      "name": "base",
+      "eps": "4",
+      "pe": "12",
+      "target": "48",
+      "weight": "0.55",
+      "driver": "Stable demand"
+    },
+    {
+      "name": "bull",
+      "eps": "5",
+      "pe": "14",
+      "target": "70",
+      "weight": "0.20",
+      "driver": "Higher utilization"
+    }
+  ],
+  "weighted_target": "47.20"
+}

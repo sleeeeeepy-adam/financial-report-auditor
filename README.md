@@ -1,46 +1,77 @@
 # Financial Report Auditor
 
-**报告算对了，来源和假设也站得住吗？** 先用一份合成案例复算报价差、市值和四档估值，再逐项审阅来源、同业与尾部风险。
+[English](README.en.md) · [下载完整 ZIP](https://github.com/sleeeeeepy-adam/financial-report-auditor/archive/refs/heads/main.zip) · [版本记录](https://github.com/sleeeeeepy-adam/financial-report-auditor/releases)
 
-Audit investment research against primary evidence. The offline checker recomputes a declared single-currency positive-EPS snapshot, including quote differences, market capitalization, scenario targets and weighted sensitivity. It cannot fetch filings, confirm source independence or assess investment merit.
+**一处股数单位错误，会把市值放大多少倍？** 用两组报价和一份估值快照，复算报价差、市值、四档目标价及加权结果。再用审计工作表追溯来源和估值假设。
 
-**试用提示词**
+适合发布前复核研报的分析师、审稿人、个人投资者和金融学习者。准备结构化的报价、股数、每股收益和市盈率假设。示例全部虚构，仅供质量核对，不构成投资建议。
 
-> 请独立核查这份报告的来源和计算，把算术错误、证据不足和假设分歧分开说明。
+![股价 40 美元。股数从 25 百万股改成 2500 百万股后，复算市值变为披露值的 100 倍。恢复后通过。](docs/demo.svg)
 
-将仓库内容放进名为 financial-report-auditor 的技能目录，确保 [SKILL.md](SKILL.md) 位于该目录第一层。参见 [输入口径](references/model.md) 与 [审计工作表](references/review.md)。示例完全虚构，阈值仅作演示。工具用于质量核对，不构成投资建议。
+## 30 秒试用
 
-## 快速验证 / Quick start
+解压完整仓库，在能看到 `demo.py` 的目录打开终端。需要 Python 3.12 或更高版本，仅用标准库。无需账号、API 密钥、模型或 Agent。按本机情况可将 `python` 换成 `python3` 或 `py -3.12`。
 
-在仓库根目录运行以下命令。需要 Python 3.12 或更高版本，仅使用标准库，无需账号或 API 密钥。根据本机安装方式，可将 `python` 替换为 `python3` 或 `py -3.12`。直接使用脚本无需安装技能。若安装为技能，保留子目录结构，重载客户端后核对技能名。
+```sh
+python -B demo.py
+```
 
-Run from the repository root with Python 3.12+. No package install is required. The first command should return PASS. Tests include failing inputs. For agent use, keep the skill folder and its supporting files together.
+[合成示例](examples/case.json) 以百万股为单位。演示把 `shares_millions` 从 `"25"` 改成 `"2500"`，报告市值仍为 10 亿美元。复算得到 1,000 亿美元，相差 990 亿美元。输出中 `market cap (millions)` 以百万美元显示，差额是 `99000.00`。
+
+演示在临时副本上运行真实检查器，预期为 **PASS → FAIL → PASS**，检查器分别退出 `0 → 1 → 0`。三次符合预期时，演示程序本身退出 `0`。恢复操作只针对示例副本，原文件保持不变。
+
+## 适用范围
+
+|你想核对什么|怎样做|
+|---|---|
+|报价、股本单位与期末市值|在 [输入说明](references/model.md) 指定的口径下复算，确认时点与股权单位一致|
+|极端下行、悲观、基准、乐观四档情景|检查每股收益乘市盈率、情景排序、权重和加权目标。示例结果为 `47.20`|
+|来源可信度、同业选择和风险假设|用 [审计工作表](references/review.md) 对照原始披露人工审阅。不同来源标签未必代表独立数据|
+
+脚本限单币种、正每股收益的市盈率模型。亏损公司、跨币种估值和现金流折现需要另行建模。它不读取整份 PDF，也不会抓取行情或给出交易建议。
+
+## 换成自己的材料
+
+先在完整仓库根目录直接检查示例，查看 JSON 输出。
 
 ```sh
 python -B scripts/check.py examples/case.json
-python -B -m unittest discover -s tests -v
 ```
 
-示例主价为 40，股数为 25 百万股，市值为 1000 百万。四档情景按权重求和为 `16 × 0.05 + 30 × 0.20 + 48 × 0.55 + 70 × 0.20 = 47.20`。
+将 [case.json](examples/case.json) 复制到仓库外，用自己的十进制字符串替换报价、股数、情景和权重。独立确定容差，示例阈值仅用于教学。把命令最后一个参数换成副本路径。
 
-将 `examples/case.json` 复制到仓库外，把副本中的 `shares_millions` 从 `"25"` 改为 `"2500"`。使用副本路径重新运行，预期退出 1。应报告市值计算为 100000，披露为 1000，差额为 99000。
+先看 `timezone_name`。本机缺时区数据库时，检查器只能核对名称格式。复算通过仍需核实交易日、来源独立性和假设是否合理。
 
-In a copy of the case, change the share count from `"25"` to `"2500"` and rerun the checker. Expect a market cap mismatch and exit 1. The synthetic inputs demonstrate arithmetic only. A pass does not validate the market data or assumptions.
+检查器退出码为 `0 PASS` 时表示已配置的检查通过，`1 FAIL` 表示发现不一致，`2 INVALID` 表示输入、路径或运行有问题。
 
-查看输出中 `timezone_name` 的状态。缺少时区数据库时仅检查名称格式，需人工确认时区。示例只核对单币种、正盈利的 P/E 模型，来源真实性与权重的合理性另行审阅。
+## 适用模型和 Agent
 
-|退出码 / Exit|含义 / Meaning|
-|---|---|
-|0 PASS|已配置的检查通过 / configured checks passed|
-|1 FAIL|发现不一致或未满足条件 / discrepancy or unmet condition|
-|2 INVALID|输入、路径、格式或运行错误 / invalid input or execution error|
+**模型**　检查器只需要本机 Python。GPT、Claude、Gemini、DeepSeek、Qwen 等模型可参考文字流程。纯文本聊天只能分析你提供的材料。需要实际验收时，客户端还要能读指定文件、运行 Python 并返回结果。没有逐一测试各模型的效果或自动触发。
 
-使用可信的本地 UTF-8 JSON 文件。脚本不联网、不执行输入中的命令、不改写源文件。终端和调用工具可能记录输出，公开前请核查标识符、文件名、数字和指纹。
+**安装**　把 [SKILL.md](SKILL.md)、`scripts/`、`references/` 和 `examples/` 放进名为 `financial-report-auditor/` 的技能目录。先比对同名技能，避免覆盖。不要复制 `.git`，也不要多套一层解压后的版本目录。
 
-## 贡献与安全 / Contributing safely
+|客户端|项目内应看到的路径|怎样找到技能|
+|---|---|---|
+|[Codex CLI](https://learn.chatgpt.com/docs/build-skills)|`.agents/skills/financial-report-auditor/SKILL.md`|`/skills` 或 `$financial-report-auditor`|
+|[Claude Code](https://code.claude.com/docs/en/skills)|`.claude/skills/financial-report-auditor/SKILL.md`|`/financial-report-auditor`|
+|[Gemini CLI](https://geminicli.com/docs/cli/skills/)|`.gemini/skills/financial-report-auditor/SKILL.md`|`/skills reload` 后用 `/skills list`|
 
-反馈请附版本、最小合成样本、命令、预期和实际退出码。修改规则时补充正反测试。不要在公开 Issue、日志或提交记录中放入凭据、真实报告或客户数据。安全问题优先通过仓库启用的私下报告渠道联系维护者。
+**验证范围**　Windows 上的 Codex CLI `0.180.0-alpha.5.1` 在隔离项目中通过 [skills/list](https://learn.chatgpt.com/docs/app-server) 识别了此技能。Python 命令另行实测。Claude Code 和 Gemini CLI 的路径依据官方文档。它们与 Cursor、Trae 均未在本项目做端到端测试。Gemini CLI 也能读取 `.agents/skills/`，两处选一处即可。
 
-Use synthetic reproductions and include expected and actual results. Keep private inputs outside the checkout. Report sensitive issues privately.
+**安装到 Codex CLI 后**，从试用项目根目录运行下面的命令。
 
-[MIT](LICENSE) 适用于本仓库可授权的代码与文档。使用者需自行确认输入和第三方材料的权利。
+```sh
+python -B .agents/skills/financial-report-auditor/scripts/check.py .agents/skills/financial-report-auditor/examples/case.json
+```
+
+试用提示词
+
+> $financial-report-auditor 请用合成的 case.json 复算市值和四档估值，给出实际命令、退出码和差额。把发现的计算错误、待核实的来源和需要讨论的假设分开列出。
+
+## 隐私与反馈
+
+仅使用可信的本地 UTF-8 JSON。检查器不联网、不改写源文件、不执行输入中的命令。Agent 可能将上下文发给模型服务，只授权需要读取的文件。真实材料放在仓库外。日志可能包含文件名、标识符、数字和指纹。
+
+完整仓库可运行 `python -B -m unittest discover -s tests -v`。改规则时补充正反测试。反馈请附版本、最小合成样例、命令、预期与实际退出码。不要在公开 Issue、日志或提交中放凭据、真实报告或客户数据。安全问题请[私下报告](https://github.com/sleeeeeepy-adam/financial-report-auditor/security/advisories/new)。
+
+[MIT](LICENSE) 适用于本仓库可授权的代码与文档。输入和第三方材料的权利需另行确认。
